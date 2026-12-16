@@ -16,6 +16,7 @@ import ITributacaoUf from "@/interfaces/ITributacaoUf";
 import SelectStatus from "@/components/Selects/SelectStatus";
 import SelectICMS from "@/components/Selects/SelectICMS";
 import SelectPISCofins from "@/components/Selects/SelectPISCofins";
+import SelectIPI from "@/components/Selects/SelectIPI";
 import SelectOrigem from "@/components/Selects/SelectOrigem";
 import SelectEstado from "@/components/Selects/SelectEstado";
 import { isMobile } from "react-device-detect";
@@ -92,6 +93,7 @@ export default function TributacaoForm({ user, isOpen, id, setClose, color }: pr
             obj.cstIcms = 102;
             obj.cstPis = 49;
             obj.cstCofins = 49;
+            obj.cstIpi = 99;
             setObj(obj);
             setValue("cfop", 5405);
             setLoading(false);
@@ -285,8 +287,9 @@ export default function TributacaoForm({ user, isOpen, id, setClose, color }: pr
                             <InputForm width={'15%'} defaultValue={obj.estadual} title={'IBPT Estadual'} errors={errors} inputName={"estadual"} register={register} />
                             <InputForm width={'15%'} defaultValue={obj.municipal} title={'IBPT Municipal'} errors={errors} inputName={"municipal"} register={register} />
                             <SelectICMS width={'100%'} selected={obj.cstIcms} setSelected={(v) => { setObj({ ...obj, cstIcms: v }) }} />
-                            <SelectPISCofins width={'100%'} title={'PIS'} selected={obj.cstCofins} setSelected={(v) => { setObj({ ...obj, cstCofins: v }) }} />
-                            <SelectPISCofins width={'100%'} title={'COFINS'} selected={obj.cstPis} setSelected={(v) => { setObj({ ...obj, cstPis: v }) }} />
+                            <SelectPISCofins width={'100%'} title={'PIS'} selected={obj.cstPis} setSelected={(v) => { setObj({ ...obj, cstPis: v }) }} />
+                            <SelectPISCofins width={'100%'} title={'COFINS'} selected={obj.cstCofins} setSelected={(v) => { setObj({ ...obj, cstCofins: v }) }} />
+                            <SelectIPI width={'100%'} selected={obj.cstIpi} setSelected={(v) => { setObj({ ...obj, cstIpi: v }) }} />
                             <SelectOrigem width={'100%'} selected={obj.cstOrigem} setSelected={(v) => { setObj({ ...obj, cstOrigem: v }) }} />
                         </div>
 
