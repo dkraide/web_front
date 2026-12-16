@@ -9,6 +9,9 @@ import styles from './styles.module.scss'
 import { api } from '@/services/apiClient'
 import { AuthContext } from '@/contexts/AuthContext'
 import CustomButton from '@/components/ui/Buttons'
+import SelectICMS from '@/components/Selects/SelectICMS'
+import SelectPISCofins from '@/components/Selects/SelectPISCofins'
+import SelectIPI from '@/components/Selects/SelectIPI'
 import IUsuario from '@/interfaces/IUsuario'
 import { GetCurrencyBRL } from '@/utils/functions'
 import {
@@ -21,6 +24,14 @@ import {
 } from '@/services/importacaoProdutoService'
 
 type Etapa = 1 | 2 | 3
+type CampoFiscal = 'cfop' | 'cstIcms' | 'cstPis' | 'cstCofins' | 'cstIpi'
+const camposFiscais: { campo: CampoFiscal; titulo: string }[] = [
+    { campo: 'cfop', titulo: 'CFOP' },
+    { campo: 'cstIcms', titulo: 'ICMS' },
+    { campo: 'cstPis', titulo: 'PIS' },
+    { campo: 'cstCofins', titulo: 'COFINS' },
+    { campo: 'cstIpi', titulo: 'IPI' },
+]
 const PAGE_SIZE = 100
 
 const padroesIniciais: IImportacaoPadroes = {
@@ -32,6 +43,10 @@ const padroesIniciais: IImportacaoPadroes = {
     classeMaterialId: 0,
     tributacaoId: 0,
     cfop: '5102',
+    cstIcms: 102,
+    cstPis: 49,
+    cstCofins: 49,
+    cstIpi: 99,
 }
 
 const errMsg = (err: unknown) => {
@@ -129,12 +144,23 @@ export default function ImportarProdutos() {
     const patch = (linha: number, p: Partial<IImportacaoItem>) =>
         setItens(prev => prev.map(i => (i.linha === linha ? { ...i, ...p } : i)))
 
+    // Campo fiscal editado na revisão passa a diferenciar a tributação, como se viesse da planilha.
+    const patchFiscal = (i: IImportacaoItem, campo: CampoFiscal, valor: string) => {
+        const digitos = valor.replace(/\D/g, '')
+        patch(i.linha, {
+            [campo]: campo === 'cfop' ? digitos : Number(digitos),
+            camposPlanilha: Array.from(new Set([...(i.camposPlanilha ?? []), campo])),
+        })
+    }
+
     const visiveis = useMemo(() => (soAvisos ? itens.filter(i => i.avisos.length > 0 && !i.ignorar) : itens), [itens, soAvisos])
     const totalPaginas = Math.max(1, Math.ceil(visiveis.length / PAGE_SIZE))
     const pagItens = visiveis.slice(pagina * PAGE_SIZE, (pagina + 1) * PAGE_SIZE)
     const aImportar = itens.filter(i => !i.ignorar)
     const novasClasses = new Set(aImportar.filter(i => !i.classeMaterialId && i.classeNome?.trim()).map(i => i.classeNome!.trim().toLowerCase())).size
-    const novasTribs = new Set(aImportar.filter(i => !i.tributacaoId && i.ncm?.trim()).map(i => i.ncm!.replace(/\D/g, ''))).size
+    // O mesmo NCM com CFOP/CST diferentes (vindos da planilha) gera tributações separadas.
+    const novasTribs = new Set(aImportar.filter(i => !i.tributacaoId && i.ncm?.trim())
+        .map(i => [i.ncm!.replace(/\D/g, ''), ...[...(i.camposPlanilha ?? [])].sort().map(c => `${c}:${i[c as CampoFiscal]}`)].join('|'))).size
     const pendentes = aImportar.filter(i => (!i.classeMaterialId && !i.classeNome?.trim()) || (!i.tributacaoId && !i.ncm?.trim()) || !i.nome.trim())
 
     const confirmar = async () => {
@@ -285,9 +311,17 @@ export default function ImportarProdutos() {
                                             <label>CFOP das tributações novas</label>
                                             <input value={padroes.cfop} maxLength={4} onChange={e => setPadroes(p => ({ ...p, cfop: e.target.value.replace(/\D/g, '') }))} />
                                         </div>
+                                        <SelectICMS width={'100%'} title={'CST ICMS das tributações novas'} selected={padroes.cstIcms}
+                                            setSelected={v => setPadroes(p => ({ ...p, cstIcms: v }))} />
+                                        <SelectPISCofins width={'100%'} title={'CST PIS das tributações novas'} selected={padroes.cstPis}
+                                            setSelected={v => setPadroes(p => ({ ...p, cstPis: v }))} />
+                                        <SelectPISCofins width={'100%'} title={'CST COFINS das tributações novas'} selected={padroes.cstCofins}
+                                            setSelected={v => setPadroes(p => ({ ...p, cstCofins: v }))} />
+                                        <SelectIPI width={'100%'} title={'CST IPI das tributações novas'} selected={padroes.cstIpi}
+                                            setSelected={v => setPadroes(p => ({ ...p, cstIpi: v }))} />
                                     </div>
                                     <div className={styles.warning}>
-                                        Tributações criadas automaticamente nascem com NCM, CFOP, CST ICMS 102, CST PIS/COFINS 49 e origem 0 (alíquotas zeradas). Revise na tela de tributação antes de emitir notas.
+                                        Tributações criadas automaticamente nascem com o NCM, o CFOP e os CSTs da planilha (ou os padrões acima), origem 0 e alíquotas zeradas. Revise na tela de tributação antes de emitir notas.
                                     </div>
                                 </div>
                             </div>
@@ -319,7 +353,7 @@ export default function ImportarProdutos() {
                         <table className={styles.grid}>
                             <thead>
                                 <tr>
-                                    <th>Importar</th><th>Lin.</th><th>Cód</th><th>Nome</th><th>Classe</th><th>NCM / Tributação</th>
+                                    <th>Importar</th><th>Lin.</th><th>Cód</th><th>Nome</th><th>Classe</th><th>NCM / Tributação</th><th>CFOP / CSTs</th>
                                     <th>Valor</th><th>Custo</th><th>Qtd</th><th>Status</th><th>Avisos</th>
                                 </tr>
                             </thead>
@@ -356,6 +390,14 @@ export default function ImportarProdutos() {
                                                     onChange={e => patch(i.linha, { ncm: e.target.value.replace(/\D/g, '') })} />
                                             )}
                                         </td>
+                                        <td>
+                                            {/* Só vale para tributação nova; a existente mantém o próprio cadastro. */}
+                                            {!i.tributacaoId && camposFiscais.map(f => (
+                                                <input key={f.campo} className={`${styles.cell} ${styles.w60}`} title={f.titulo} aria-label={f.titulo}
+                                                    value={i[f.campo] ?? ''} maxLength={4} inputMode="numeric"
+                                                    onChange={e => patchFiscal(i, f.campo, e.target.value)} />
+                                            ))}
+                                        </td>
                                         <td><input className={`${styles.cell} ${styles.w90} ${styles.right}`} value={GetCurrencyBRL(i.valor)} inputMode="numeric"
                                             onChange={e => patch(i.linha, { valor: parseMoney(e.target.value) })} /></td>
                                         <td><input className={`${styles.cell} ${styles.w90} ${styles.right}`} value={GetCurrencyBRL(i.valorCompra)} inputMode="numeric"
@@ -370,7 +412,7 @@ export default function ImportarProdutos() {
                                         <td className={styles.avisos}>{i.avisos.join(' ')}</td>
                                     </tr>
                                 ))}
-                                {pagItens.length === 0 && <tr><td colSpan={11} className={styles.center}>Nenhuma linha.</td></tr>}
+                                {pagItens.length === 0 && <tr><td colSpan={12} className={styles.center}>Nenhuma linha.</td></tr>}
                             </tbody>
                         </table>
                     </div>

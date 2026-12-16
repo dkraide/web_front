@@ -10,6 +10,7 @@ export default interface ITributacao{
      localCriacao: string
      cstPis: number
      cstCofins: number
+     cstIpi: number
      cstIcms: number
      cstOrigem: number
      pPis: number

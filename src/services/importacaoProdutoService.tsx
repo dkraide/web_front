@@ -17,6 +17,10 @@ export interface IImportacaoPadroes {
     classeMaterialId: number
     tributacaoId: number
     cfop: string
+    cstIcms: number
+    cstPis: number
+    cstCofins: number
+    cstIpi: number
 }
 export interface IImportacaoItem {
     linha: number
@@ -28,6 +32,11 @@ export interface IImportacaoItem {
     ncm?: string
     tributacaoId: number
     cfop?: string
+    cstIcms: number
+    cstPis: number
+    cstCofins: number
+    cstIpi: number
+    camposPlanilha: string[]
     valor: number
     valorCompra: number
     quantidade: number
