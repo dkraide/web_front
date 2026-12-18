@@ -18,6 +18,7 @@ import SelectICMS from "@/components/Selects/SelectICMS";
 import SelectPISCofins from "@/components/Selects/SelectPISCofins";
 import SelectIPI from "@/components/Selects/SelectIPI";
 import SelectOrigem from "@/components/Selects/SelectOrigem";
+import SelectCAtivSN from "@/components/Selects/SelectCAtivSN";
 import SelectEstado from "@/components/Selects/SelectEstado";
 import { isMobile } from "react-device-detect";
 
@@ -286,17 +287,7 @@ export default function TributacaoForm({ user, isOpen, id, setClose, color }: pr
                             <InputForm width={'15%'} defaultValue={obj.federal} title={'IBPT Federal'} errors={errors} inputName={"federal"} register={register} />
                             <InputForm width={'15%'} defaultValue={obj.estadual} title={'IBPT Estadual'} errors={errors} inputName={"estadual"} register={register} />
                             <InputForm width={'15%'} defaultValue={obj.municipal} title={'IBPT Municipal'} errors={errors} inputName={"municipal"} register={register} />
-                            <div style={{ width: '100%', padding: '4px 8px', display: 'flex', flexDirection: 'column' }}>
-                                <label style={{ fontSize: '0.8rem' }}>Atividade do Simples Nacional (cAtivSN, Reforma Tributária)</label>
-                                <select value={obj.cAtivSN || ''} onChange={(e) => setObj({ ...obj, cAtivSN: e.target.value || null })}>
-                                    <option value="">(não informado)</option>
-                                    <option value="01">01 - Revenda / industrializados (Anexo I)</option>
-                                    <option value="02">02 - Demais bens materiais sem ICMS (Anexo I)</option>
-                                    <option value="03">03 - Industrializ. incentivada ZFM (Anexo II)</option>
-                                    <option value="04">04 - Demais bens ZFM sem ICMS (Anexo II)</option>
-                                    <option value="90">90 - Operações não tributáveis</option>
-                                </select>
-                            </div>
+                            <SelectCAtivSN width={'100%'} selected={obj.cAtivSN} setSelected={(v) => { setObj({ ...obj, cAtivSN: v }) }} />
                             <SelectICMS width={'100%'} selected={obj.cstIcms} setSelected={(v) => { setObj({ ...obj, cstIcms: v }) }} />
                             <SelectPISCofins width={'100%'} title={'PIS'} selected={obj.cstPis} setSelected={(v) => { setObj({ ...obj, cstPis: v }) }} />
                             <SelectPISCofins width={'100%'} title={'COFINS'} selected={obj.cstCofins} setSelected={(v) => { setObj({ ...obj, cstCofins: v }) }} />
