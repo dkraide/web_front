@@ -23,4 +23,6 @@ export default interface ITributacao{
      estadual: number
      municipal: number
      cBenef?: string
+     // NT 2026.005: atividade do Simples (01, 02, 03, 04 ou 90). Vazio/null = não informado
+     cAtivSN?: string | null
 }

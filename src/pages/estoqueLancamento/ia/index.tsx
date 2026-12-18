@@ -15,6 +15,7 @@ import ILancamentoEstoqueProduto from '@/interfaces/ILancamentoEstoqueProduto';
 import _ from 'lodash';
 import { Modal, Button, Spinner } from 'react-bootstrap';
 import SelectSimNao from '@/components/Selects/SelectSimNao';
+import CadastroRapidoProdutoModal from '@/components/Modals/Produto/CadastroRapidoProdutoModal';
 
 type ItemIA = {
   item: {
@@ -41,6 +42,7 @@ export default function LancamentoEstoqueIA() {
   const [showRulesModal, setShowRulesModal] = useState(false);
   const [showVinculoModal, setShowVinculoModal] = useState(false);
   const [prodModal, setProdModal] = useState(-1);
+  const [cadModal, setCadModal] = useState(-1);
   const [loadingIA, setLoadingIA] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [pendingSource, setPendingSource] = useState<'gallery' | 'camera' | null>(null);
@@ -434,9 +436,18 @@ export default function LancamentoEstoqueIA() {
                           <span>{item.produto.nome}</span>
                         </button>
                       ) : (
-                        <button className={styles.btnVincular} onClick={() => setProdModal(idx)}>
-                          Vincular produto
-                        </button>
+                        <>
+                          <button className={styles.btnVincular} onClick={() => setProdModal(idx)}>
+                            Vincular produto
+                          </button>
+                          <button
+                            className={styles.btnVincular}
+                            style={{ marginLeft: 6 }}
+                            onClick={() => setCadModal(idx)}
+                          >
+                            Cadastrar item
+                          </button>
+                        </>
                       )}
                       {item.produto && item.produto.status === false && (
                         <span className={styles.msgInativo}>
@@ -596,6 +607,20 @@ export default function LancamentoEstoqueIA() {
           </button>
         </Modal.Body>
       </Modal>
+
+      {/* ══════════════ MODAL: CADASTRAR ITEM ══════════════ */}
+      <CadastroRapidoProdutoModal
+        show={cadModal >= 0}
+        nome={itens[cadModal]?.item.xProd ?? ''}
+        valorCompra={itens[cadModal]?.item.vUnCom ?? 0}
+        codigoFornecedor={itens[cadModal]?.item.cProd}
+        multiplicador={itens[cadModal]?.item.multiplicador}
+        onClose={() => setCadModal(-1)}
+        onCreated={(p) => {
+          setItens((prev) => prev.map((it, i) => (i === cadModal ? { ...it, produto: p } : it)));
+          setCadModal(-1);
+        }}
+      />
 
       {/* ══════════════ MODAL: SELECIONAR PRODUTO ══════════════ */}
       {prodModal >= 0 && (

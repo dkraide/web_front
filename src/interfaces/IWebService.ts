@@ -30,4 +30,15 @@ export default interface IWebService{
      certSenha: string
      certificadoArray: any
      fileName: string
+     // Reforma Tributária (data vazia = desligada; alíquotas em %)
+     preencheIS?: boolean
+     preencheIBSCBS?: boolean
+     tpRegimeIBSCBS?: number | null
+     aliqEfetivaIBSSN?: number | null
+     aliqEfetivaCBSSN?: number | null
+     reformaDataInicio?: string | null
+     reformaAliqIBSUF?: number | null
+     reformaAliqIBSMun?: number | null
+     reformaAliqCBS?: number | null
+     reformaIbsCbsNaBaseIcms?: boolean
 }

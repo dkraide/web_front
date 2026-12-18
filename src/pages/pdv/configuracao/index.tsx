@@ -129,7 +129,30 @@ const ConfiguracaoNFCE = ({ handleSubmit, user, register, errors, setValue }: pr
             isHomologacao: Number(data.isHomologacao),
             idCsc: data.idCsc,
             csc: data.csc,
+            // Reforma Tributária: vêm do state (campos controlados), não do react-hook-form
+            preencheIS: !!config.preencheIS,
+            preencheIBSCBS: !!config.preencheIBSCBS,
+            tpRegimeIBSCBS: config.tpRegimeIBSCBS ?? null,
+            aliqEfetivaIBSSN: config.aliqEfetivaIBSSN ?? null,
+            aliqEfetivaCBSSN: config.aliqEfetivaCBSSN ?? null,
+            reformaDataInicio: config.reformaDataInicio || null,
+            reformaAliqIBSUF: config.reformaAliqIBSUF ?? null,
+            reformaAliqIBSMun: config.reformaAliqIBSMun ?? null,
+            reformaAliqCBS: config.reformaAliqCBS ?? null,
+            reformaIbsCbsNaBaseIcms: !!config.reformaIbsCbsNaBaseIcms,
         };
+        for (const v of [novo.reformaAliqIBSUF, novo.reformaAliqIBSMun, novo.reformaAliqCBS]) {
+            if (v != null && (v < 0 || v >= 100)) {
+                toast.error('As alíquotas de IBS e CBS devem estar entre 0 e 99,9999.');
+                return;
+            }
+        }
+        for (const v of [novo.aliqEfetivaIBSSN, novo.aliqEfetivaCBSSN]) {
+            if (v != null && (v < 0 || v >= 1000)) {
+                toast.error('As alíquotas efetivas do Simples devem estar entre 0 e 999,9999.');
+                return;
+            }
+        }
         setConfig(novo);
         api.put(`ConfigNFCE/Update`, novo)
             .then(({ data }: AxiosResponse) => {
@@ -194,12 +217,85 @@ const ConfiguracaoNFCE = ({ handleSubmit, user, register, errors, setValue }: pr
                 </div>
             </div>
 
+            <div className={styles.section}>
+                <h6>Reforma Tributária (IBS / CBS)</h6>
+                <div className={styles.grid}>
+                    <div className={styles.selectGroup} style={{ width: '33%', minWidth: 200 }}>
+                        <label>Data de início (vazio = desligada)</label>
+                        <input type="date" value={(config.reformaDataInicio || '').substring(0, 10)}
+                            onChange={(e) => setConfig({ ...config, reformaDataInicio: e.target.value || null })} />
+                    </div>
+                    <div className={styles.selectGroup} style={{ width: '33%', minWidth: 200 }}>
+                        <label>Alíquota IBS UF (%)</label>
+                        <input type="number" step="0.0001" min="0" max="99.9999" value={config.reformaAliqIBSUF ?? ''}
+                            onChange={(e) => setConfig({ ...config, reformaAliqIBSUF: numOuNulo(e.target.value) })} />
+                    </div>
+                    <div className={styles.selectGroup} style={{ width: '33%', minWidth: 200 }}>
+                        <label>Alíquota IBS município (%)</label>
+                        <input type="number" step="0.0001" min="0" max="99.9999" value={config.reformaAliqIBSMun ?? ''}
+                            onChange={(e) => setConfig({ ...config, reformaAliqIBSMun: numOuNulo(e.target.value) })} />
+                    </div>
+                    <div className={styles.selectGroup} style={{ width: '33%', minWidth: 200 }}>
+                        <label>Alíquota CBS (%)</label>
+                        <input type="number" step="0.0001" min="0" max="99.9999" value={config.reformaAliqCBS ?? ''}
+                            onChange={(e) => setConfig({ ...config, reformaAliqCBS: numOuNulo(e.target.value) })} />
+                    </div>
+                    <div className={styles.selectGroup} style={{ width: '33%', minWidth: 200 }}>
+                        <label>IBS/CBS entram na base do ICMS</label>
+                        <select value={config.reformaIbsCbsNaBaseIcms ? '1' : '0'}
+                            onChange={(e) => setConfig({ ...config, reformaIbsCbsNaBaseIcms: e.target.value === '1' })}>
+                            <option value="0">Não (padrão)</option>
+                            <option value="1">Sim (cascata)</option>
+                        </select>
+                    </div>
+                    <div className={styles.selectGroup} style={{ width: '33%', minWidth: 200 }}>
+                        <label>Preencher grupo IBS/CBS na nota</label>
+                        <select value={config.preencheIBSCBS ? '1' : '0'}
+                            onChange={(e) => setConfig({ ...config, preencheIBSCBS: e.target.value === '1' })}>
+                            <option value="0">Não</option>
+                            <option value="1">Sim</option>
+                        </select>
+                    </div>
+                    <div className={styles.selectGroup} style={{ width: '33%', minWidth: 200 }}>
+                        <label>Preencher Imposto Seletivo (IS)</label>
+                        <select value={config.preencheIS ? '1' : '0'}
+                            onChange={(e) => setConfig({ ...config, preencheIS: e.target.value === '1' })}>
+                            <option value="0">Não</option>
+                            <option value="1">Sim</option>
+                        </select>
+                    </div>
+                    <div className={styles.selectGroup} style={{ width: '33%', minWidth: 200 }}>
+                        <label>Regime IBS/CBS (Simples, NT 2026.005)</label>
+                        <select value={config.tpRegimeIBSCBS ?? ''}
+                            onChange={(e) => setConfig({ ...config, tpRegimeIBSCBS: numOuNulo(e.target.value) })}>
+                            <option value="">Não informar</option>
+                            <option value="1">1</option>
+                            <option value="2">2</option>
+                            <option value="3">3</option>
+                            <option value="4">4</option>
+                        </select>
+                    </div>
+                    <div className={styles.selectGroup} style={{ width: '33%', minWidth: 200 }}>
+                        <label>Alíquota efetiva IBS Simples (%)</label>
+                        <input type="number" step="0.0001" min="0" max="999.9999" value={config.aliqEfetivaIBSSN ?? ''}
+                            onChange={(e) => setConfig({ ...config, aliqEfetivaIBSSN: numOuNulo(e.target.value) })} />
+                    </div>
+                    <div className={styles.selectGroup} style={{ width: '33%', minWidth: 200 }}>
+                        <label>Alíquota efetiva CBS Simples (%)</label>
+                        <input type="number" step="0.0001" min="0" max="999.9999" value={config.aliqEfetivaCBSSN ?? ''}
+                            onChange={(e) => setConfig({ ...config, aliqEfetivaCBSSN: numOuNulo(e.target.value) })} />
+                    </div>
+                </div>
+            </div>
+
             <div className={styles.button}>
                 <CustomButton typeButton={'dark'} style={{ width: '200px', height: '40px' }} onClick={() => { handleSubmit(onSubmit)() }}>Confirmar</CustomButton>
             </div>
         </div>
     )
 }
+
+const numOuNulo = (v: string): number | null => (v === '' || isNaN(Number(v)) ? null : Number(v));
 
 const ConfiguracaoEmpresa = ({ handleSubmit, user, register, errors, setValue, getValues }: props) => {
 
