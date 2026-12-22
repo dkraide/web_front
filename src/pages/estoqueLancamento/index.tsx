@@ -16,7 +16,6 @@ import { InputGroup } from "@/components/ui/InputGroup"
 import CustomButton from "@/components/ui/Buttons"
 import BoxInfo from "@/components/ui/BoxInfo"
 import ILancamentoEstoque from "@/interfaces/ILancamentoEstoque"
-import LancamentoEstoqueForm from "@/components/Modals/Produto/LancamentoEstoqueForm"
 import { canSSRAuth } from "@/utils/CanSSRAuth"
 import { searchHelper } from "@/utils/functions"
 import { useRouter } from "next/router";
@@ -28,6 +27,7 @@ interface searchProps {
     tipo: 'todos' | 'entrada' | 'saida'
 }
 
+const FILTROS = '@web_front.lancamentos.filtros'
 const MARCA_REVERSAO = '[REVERSAO'
 const ehReversao = (l: ILancamentoEstoque) => (l.comentario || '').startsWith(MARCA_REVERSAO)
 const fmtData = (d: Date | string) => format(new Date(d.toString()), 'dd/MM/yyyy HH:mm')
@@ -43,7 +43,6 @@ export default function EstoqueLancamento() {
         dateFim: format(endOfMonth(new Date()), 'yyyy-MM-dd'),
         tipo: 'todos',
     })
-    const [edit, setEdit] = useState(-1)
     const [user, setUser] = useState<IUsuario>()
     const { getUser } = useContext(AuthContext)
     const router = useRouter();
@@ -51,11 +50,19 @@ export default function EstoqueLancamento() {
     const { innerWidth } = useWindowSize()
     const mobile = !!innerWidth && innerWidth < 700
 
+    const abrir = (id: number) => router.push(`/estoqueLancamento/${id}`)
+
+    // O lançamento abre em outra página: os filtros são guardados para voltar como estavam.
     useEffect(() => {
-        loadData();
+        let filtros = search
+        try {
+            filtros = { ...search, ...JSON.parse(sessionStorage.getItem(FILTROS) || '{}') }
+        } catch { }
+        setSearch(filtros)
+        loadData(filtros);
     }, [])
 
-    const loadData = async () => {
+    const loadData = async (filtros: searchProps = search) => {
         let u = user
         if (!u) {
             u = await getUser();
@@ -65,7 +72,7 @@ export default function EstoqueLancamento() {
         setLoading(true)
         try {
             const { data }: AxiosResponse<ILancamentoEstoque[]> = await api.get(
-                `/v2/LancamentoEstoque/${u.empresaSelecionada}/lancamentos?dataIn=${search.dateIn}&dataFim=${search.dateFim}&isProduto=true`)
+                `/v2/LancamentoEstoque/${u.empresaSelecionada}/lancamentos?dataIn=${filtros.dateIn}&dataFim=${filtros.dateFim}&isProduto=true`)
             if (id !== reqId.current) return
             setLancamentos(data);
         } catch (err) {
@@ -89,6 +96,10 @@ export default function EstoqueLancamento() {
         }
         setReverting(0)
     }
+
+    useEffect(() => {
+        if (!loading) sessionStorage.setItem(FILTROS, JSON.stringify(search))
+    }, [search, loading])
 
     // Filtros no cliente sobre o período carregado (mais recentes primeiro).
     const filtered = useMemo(() => lancamentos
@@ -115,7 +126,7 @@ export default function EstoqueLancamento() {
 
     const acoes = (l: ILancamentoEstoque) => (
         <div className={styles.acoes}>
-            <button className={styles.iconBtn} onClick={e => { e.stopPropagation(); setEdit(l.id) }} title="Visualizar lançamento">
+            <button className={styles.iconBtn} onClick={e => { e.stopPropagation(); abrir(l.id) }} title="Visualizar lançamento">
                 <FontAwesomeIcon icon={faEye} />
             </button>
             {!ehReversao(l) && (
@@ -136,7 +147,7 @@ export default function EstoqueLancamento() {
         {
             name: 'Online',
             selector: row => row.id,
-            cell: l => <button className={styles.linkBtn} onClick={() => setEdit(l.id)}>{l.id}</button>,
+            cell: l => <button className={styles.linkBtn} onClick={() => abrir(l.id)}>{l.id}</button>,
             sortable: true,
             width: '90px',
         },
@@ -179,7 +190,7 @@ export default function EstoqueLancamento() {
             <div className={styles.header}>
                 <h4 className={styles.title}>Lançamentos de estoque</h4>
                 <div className={styles.headerActions}>
-                    <button className={styles.actionBtn} onClick={() => setEdit(0)}>
+                    <button className={styles.actionBtn} onClick={() => router.push(`/estoqueLancamento/novo`)}>
                         <FontAwesomeIcon icon={faPlus} /> Manual
                     </button>
                     <button className={styles.actionBtn} onClick={() => router.push(`/estoqueLancamento/xml`)}>
@@ -219,7 +230,7 @@ export default function EstoqueLancamento() {
                         </select>
                     </div>
                 </div>
-                <CustomButton onClick={loadData} typeButton="dark" loading={loading}>
+                <CustomButton onClick={() => loadData()} typeButton="dark" loading={loading}>
                     <FontAwesomeIcon icon={faSearch} /> Pesquisar
                 </CustomButton>
                 {!loading && (
@@ -241,7 +252,7 @@ export default function EstoqueLancamento() {
                 <div>
                     {!loading && filtered.length === 0 && <div className={styles.vazio}>Sem itens para serem exibidos.</div>}
                     {filtered.map(l => (
-                        <div key={l.id} className={styles.item} onClick={() => setEdit(l.id)}>
+                        <div key={l.id} className={styles.item} onClick={() => abrir(l.id)}>
                             <div className={styles.itemTop}>
                                 <b>Lançamento {l.id}</b>
                                 <span>
@@ -266,15 +277,6 @@ export default function EstoqueLancamento() {
                     paginationPerPage={15}
                 />
             )}
-
-            {
-                (edit >= 0) && <LancamentoEstoqueForm user={user} isOpen={edit >= 0} id={edit} setClose={(v) => {
-                    if (v) {
-                        loadData();
-                    }
-                    setEdit(-1);
-                }} />
-            }
         </div >
     )
 }
