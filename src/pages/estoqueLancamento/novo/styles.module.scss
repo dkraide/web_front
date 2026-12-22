@@ -1,0 +1,218 @@
+$borda: #e6e1ea;
+$texto: #212529;
+$suave: #6c6473;
+
+.container {
+    width: 100%;
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 16px 16px 96px; // sobra para a barra fixa não cobrir o último item
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    color: $texto;
+}
+
+.header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+
+    h4 {
+        margin: 0;
+    }
+
+    p {
+        margin: 4px 0 0;
+        color: $suave;
+        font-size: 14px;
+    }
+}
+
+.topo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px;
+
+    .campo {
+        width: 240px;
+    }
+}
+
+.tipo,
+.filtros {
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    background: #fff;
+    border: 1px solid $borda;
+    border-radius: 12px;
+
+    button {
+        border: 0;
+        border-radius: 8px;
+        background: none;
+        color: $suave;
+        padding: 8px 18px;
+        font-weight: 600;
+    }
+}
+
+.filtros {
+    flex-wrap: wrap;
+
+    button {
+        flex: 1;
+        padding: 6px 8px;
+        font-size: 13px;
+    }
+}
+
+.tipo button.entrada {
+    background: #e6f4ea;
+    color: #1e7a3c;
+}
+
+.tipo button.saida {
+    background: #fdecee;
+    color: #b02a37;
+}
+
+.filtros button.ativo {
+    background: var(--main);
+    color: #fff;
+}
+
+.colunas {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 12px;
+
+    > :first-child {
+        flex: 1 1 340px;
+    }
+
+    > :last-child {
+        flex: 2 1 420px;
+    }
+}
+
+.card {
+    min-width: 0;
+    background: #fff;
+    border: 1px solid $borda;
+    border-radius: 14px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+
+    h5 {
+        margin: 0;
+        font-size: 16px;
+    }
+}
+
+.campo {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 0;
+    font-size: 13px;
+    color: $suave;
+
+    > input {
+        width: 100%;
+        min-width: 0;
+        padding: 9px 12px;
+        font-size: 16px;
+        color: $texto;
+        background: #fff;
+        border: 1px solid #ced4da;
+        border-radius: 10px;
+
+        &:focus {
+            outline: 2px solid var(--main);
+            border-color: transparent;
+        }
+    }
+}
+
+.trio {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.salvar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 14px;
+}
+
+.previa {
+    background: #faf7fb;
+    border-radius: 10px;
+    padding: 10px 12px;
+}
+
+.item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-top: 1px solid $borda;
+
+    strong {
+        white-space: nowrap;
+    }
+
+    > button {
+        border: 0;
+        background: none;
+        color: #dc3545;
+        padding: 8px;
+    }
+}
+
+.nome {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+
+    b {
+        font-weight: 500;
+    }
+
+    small {
+        color: $suave;
+    }
+}
+
+.vazio {
+    text-align: center;
+    padding: 24px;
+    color: $suave;
+}
+
+.barra {
+    position: fixed;
+    bottom: 0;
+    z-index: 10;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    // o botão flutuante do chat fica no canto direito
+    padding: 12px 84px 12px 16px;
+    background: #fff;
+    border-top: 1px solid $borda;
+    box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.08);
+}
