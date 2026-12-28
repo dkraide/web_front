@@ -19,6 +19,8 @@ import Loading from '@/components/Loading';
 import SelectCidade from '@/components/Selects/SelectCidade';
 import SelectEstado from '@/components/Selects/SelectEstado';
 import { apiViaCep } from '@/services/apiViaCep';
+import IContador from '@/interfaces/IContador';
+import { emailsValidos } from '@/utils/emails';
 
 
 export default function Configuracao() {
@@ -54,6 +56,7 @@ export default function Configuracao() {
         <div className={styles.page}>
             <ConfiguracaoNFCE handleSubmit={handleSubmit} setValue={setValue} register={register} errors={errors} user={user} />
             <ConfiguracaoEmpresa getValues={getValues} handleSubmit={handleSubmit} setValue={setValue} register={register} errors={errors} user={user} />
+            <ConfiguracaoContador user={user} />
 
         </div>
     )
@@ -364,4 +367,69 @@ const ConfiguracaoEmpresa = ({ handleSubmit, user, register, errors, setValue, g
     )
 
 
+}
+
+const ConfiguracaoContador = ({ user }: { user: IUsuario }) => {
+    const [dados, setDados] = useState<IContador>()
+    const [sending, setSending] = useState(false);
+
+    useEffect(() => {
+        api.get(`/v2/XmlContador/${user.empresaSelecionada}`)
+            .then(({ data }: AxiosResponse<IContador>) => {
+                setDados(data);
+            }).catch((err: AxiosError) => {
+                toast.error(`Erro ao carregar os dados do contador. ${err.response?.data || err.message}`);
+            })
+    }, [])
+
+    if (!dados) {
+        return <></>
+    }
+
+    const emailInvalido = (dados.envioAutomatico || !!dados.email?.trim()) && !emailsValidos(dados.email);
+
+    const salvar = async () => {
+        if (emailInvalido) {
+            toast.error('Informe um e-mail válido do contador (separe vários por vírgula).');
+            return;
+        }
+        setSending(true);
+        await api.post(`/v2/XmlContador/${user.empresaSelecionada}`, {
+            cnpj: dados.cnpj,
+            email: dados.email,
+            envioAutomatico: dados.envioAutomatico
+        })
+            .then(({ data }: AxiosResponse<IContador>) => {
+                setDados({ ...dados, ...data });
+                toast.success(`Dados do contador salvos com sucesso!`);
+            })
+            .catch((err: AxiosError) => {
+                toast.error(`Erro ao salvar. ${err.response?.data || err.message}`);
+            })
+        setSending(false);
+    }
+
+    const ultimo = dados.ultimoEnvio;
+    const referencia = ultimo ? `${String(ultimo.mesRef).padStart(2, '0')}/${ultimo.anoRef}` : '';
+
+    return (
+        <div className={styles.container}>
+            <h5>Dados do Contador / Responsável Contábil</h5>
+            <InputGroup width={'33%'} minWidth={'200px'} title={'CNPJ / CPF do contador'} maxLength={20}
+                value={dados.cnpj} onChange={(e) => setDados({ ...dados, cnpj: e.target.value })} />
+            <InputGroup width={'47%'} minWidth={'250px'} title={'E-mail (vários separados por vírgula)'} maxLength={500}
+                value={dados.email} invalid={emailInvalido} onChange={(e) => setDados({ ...dados, email: e.target.value })} />
+            <SelectSimNao width={'20%'} title={'Envio automático do XML'}
+                selected={dados.envioAutomatico} setSelected={(v) => setDados({ ...dados, envioAutomatico: v })} />
+            <div style={{ width: '100%', padding: '4px 8px', fontSize: '0.85rem', color: '#6b7280' }}>
+                Com o envio automático ligado, no começo de cada mês os XMLs do mês anterior são enviados para o e-mail acima.
+                {ultimo && (ultimo.enviado
+                    ? <div>Último envio automático ({referencia}): {ultimo.quantidade > 0 ? `${ultimo.quantidade} XML(s) enviados.` : 'não havia XML no mês.'}</div>
+                    : <div style={{ color: '#b91c1c' }}>O envio automático de {referencia} ainda não foi concluído{ultimo.erro ? `: ${ultimo.erro}` : '.'}</div>)}
+            </div>
+            <div className={styles.button}>
+                <CustomButton typeButton={'dark'} style={{ width: '200px', height: '40px' }} loading={sending} onClick={salvar}>Confirmar</CustomButton>
+            </div>
+        </div>
+    )
 }
