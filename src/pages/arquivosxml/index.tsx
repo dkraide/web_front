@@ -19,6 +19,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
 import { faDownload } from "@fortawesome/free-solid-svg-icons"
 import LoadingModal from "@/components/Modals/LoadingModal"
 import IXml from "@/interfaces/IXml"
+import EnviarXml from "@/components/Modals/EnviarXml"
 interface searchProps {
     dateIn: string
     dateFim: string
@@ -34,6 +35,7 @@ export default function ArquivosXml() {
     const { getUser } = useContext(AuthContext)
     const [selected, setSelected] = useState([]);
     const [onDownload, setOnDownload] = useState(false);
+    const [showEnviar, setShowEnviar] = useState(false);
 
     useEffect(() => {
         if (!search) {
@@ -159,6 +161,7 @@ export default function ArquivosXml() {
             <hr />
             <CustomButton typeButton={'dark'} onClick={() => { downloadXml(false) }}>Download Selecionados</CustomButton>
             <CustomButton style={{ marginLeft: 5 }} typeButton={'dark'} onClick={() => { downloadXml(true) }}>Download Todos</CustomButton>
+            <CustomButton style={{ marginLeft: 5 }} typeButton={'dark'} disabled={!user} onClick={() => { setShowEnviar(true) }}>Enviar por e-mail</CustomButton>
             <hr />
             <CustomTable
                 handleChangeSelected={onSelectChange}
@@ -168,6 +171,7 @@ export default function ArquivosXml() {
                 loading={loading}
             />
             {onDownload && <LoadingModal isOpen={onDownload} setClose={() => {}} title={'Baixando arquivos... Esse processo pode ser demorado, aguarde.'}/>}
+            {showEnviar && <EnviarXml empresaId={user.empresaSelecionada} dateIn={search.dateIn} dateFim={search.dateFim} setClose={() => { setShowEnviar(false) }} />}
             {showMovimento > 0 && <Visualizar id={showMovimento} isOpen={showMovimento > 0} user={user} setClose={() => { setShowMovimento(0) }} />}
         </div>
     )
